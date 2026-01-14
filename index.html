@@ -1,0 +1,191 @@
+here<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار الإنجليزي الطبي - الجزء 2 المطور</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 0; line-height: 1.6; }
+        
+        .stats-bar { position: sticky; top: 0; background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); color: white; padding: 12px 20px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 1000; flex-wrap: wrap; gap: 10px; }
+        .stat-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+        .stat-label { font-size: 0.75em; opacity: 0.8; }
+        .stat-value { font-size: 1.3em; font-weight: bold; }
+        .stat-correct { color: #2ecc71; }
+        .stat-wrong { color: #e74c3c; }
+        .stat-percentage { color: #3498db; }
+        .stat-total { color: #f39c12; }
+
+        .container { max-width: 900px; margin: 20px auto; padding: 0 20px 40px; }
+        header { background: white; padding: 30px; border-radius: 15px; text-align: center; margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        header h1 { color: #2c3e50; font-size: 2em; margin-bottom: 10px; }
+        header p { color: #7f8c8d; font-size: 1.1em; }
+
+        .question-block { background: white; border-radius: 15px; padding: 25px; margin-bottom: 25px; box-shadow: 0 5px 20px rgba(0,0,0,0.15); transition: transform 0.3s; }
+        .question-number { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 8px 15px; border-radius: 20px; display: inline-block; font-weight: bold; margin-bottom: 15px; }
+        .question-text { color: #2c3e50; font-size: 1.2em; margin-bottom: 10px; font-weight: bold; }
+        .question-arabic { color: #5a6263; font-size: 1em; margin-bottom: 20px; padding: 10px; background: #f0f3f5; border-right: 4px solid #764ba2; border-radius: 4px; }
+        
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option { padding: 15px 20px; border: 2px solid #ecf0f1; border-radius: 10px; cursor: pointer; transition: all 0.3s; background: #f8f9fa; display: flex; justify-content: space-between; align-items: center; }
+        .option:hover:not(.disabled) { border-color: #667eea; background: #f0f3ff; transform: translateX(-5px); }
+        
+        .correct { border-color: #2ecc71 !important; background: #d5f4e6 !important; font-weight: bold; }
+        .wrong { border-color: #e74c3c !important; background: #fadbd8 !important; }
+        .disabled { cursor: not-allowed; opacity: 0.8; }
+
+        .explanation { margin-top: 15px; padding: 15px; background: #e8f4fd; border-radius: 10px; color: #2980b9; border-left: 5px solid #3498db; display: none; font-size: 0.95em; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        @media (max-width: 768px) {
+            .option { flex-direction: column; align-items: flex-start; gap: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stats-bar">
+        <div class="stat-item"><span class="stat-label">✓ صح</span><span class="stat-value stat-correct" id="correctCount">0</span></div>
+        <div class="stat-item"><span class="stat-label">✗ غلط</span><span class="stat-value stat-wrong" id="wrongCount">0</span></div>
+        <div class="stat-item"><span class="stat-label">% النسبة</span><span class="stat-value stat-percentage" id="percentage">0%</span></div>
+        <div class="stat-item"><span class="stat-label">الإجمالي</span><span class="stat-value stat-total"><span id="answered">0</span>/50</span></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>🎯 اختبار الإنجليزي الطبي - الجزء 2</h1>
+            <p>ترجمة كاملة للخيارات مع شرح مفصل</p>
+        </header>
+        <div id="questionsContainer"></div>
+    </div>
+
+<script>
+const questions = [
+    { number: 51, question: "The term hepatitis means:", arabic: "مصطلح hepatitis يعني:", options: ["Liver tumor (ورم كبدي)", "Liver inflammation (التهاب كبدي)", "Heart inflammation (التهاب القلب)", "Kidney inflammation (التهاب الكلية)"], correct: 1, explanation: "Hepat = كبد، itis = التهاب." },
+    { number: 52, question: "The prefix endo- means:", arabic: "البادئة endo- تعني:", options: ["Green (أخضر)", "Within (داخل/في الداخل)", "Around (حول)", "Large (كبير)"], correct: 1, explanation: "Endo- تعني في الداخل، مثل Endoscopy (منظار داخلي)." },
+    { number: 53, question: "The prefix exo- means:", arabic: "البادئة exo- تعني:", options: ["Inside (داخل)", "Outside (خارج/خارجي)", "Against (ضد)", "Above (أعلى)"], correct: 1, explanation: "Exo- تعني في الخارج، وهي عكس Endo-." },
+    { number: 54, question: "The suffix -lysis means:", arabic: "اللاحقة -lysis تعني:", options: ["Dissolving (تحلل/إذابة)", "Disease (مرض)", "Enlargement (تضخم)", "Pain (ألم)"], correct: 0, explanation: "-lysis تعني التفكك، التحلل أو التدمير." },
+    { number: 55, question: "Myocardium refers to:", arabic: "Myocardium يشير إلى:", options: ["Heart muscle (عضلة القلب)", "Heart lining (بطانة القلب)", "Heart valve (صمام القلب)", "Heart chamber (حجرة القلب)"], correct: 0, explanation: "Myo = عضلة، cardi = قلب، -um = بنية/نسيج." },
+    { number: 56, question: "The root pulmo- refers to the:", arabic: "الجذر pulmo- يشير إلى:", options: ["Liver (كبد)", "Lung (رئة)", "Heart (قلب)", "Brain (دماغ)"], correct: 1, explanation: "Pulmo- هو الجذر الطبي للرئة." },
+    { number: 57, question: "The term gastrectomy means:", arabic: "مصطلح gastrectomy يعني:", options: ["Stomach infection (عدوى المعدة)", "Surgical removal of stomach (استئصال جراحي للمعدة)", "Stomach swelling (تورم المعدة)", "Stomach inflammation (التهاب المعدة)"], correct: 1, explanation: "Gastr = معدة، ectomy = استئصال جراحي." },
+    { number: 58, question: "The term neoplasm means:", arabic: "مصطلح neoplasm يعني:", options: ["New growth (نمو جديد/ورم)", "Muscle destruction (تدمير العضلات)", "Blood disorder (اضطراب دموي)", "Bone growth (نمو العظام)"], correct: 0, explanation: "Neo = جديد، plasm = نمو أو تكوين." },
+    { number: 59, question: "The term hemostasis refers to stopping:", arabic: "مصطلح hemostasis يشير إلى إيقاف:", options: ["Breathing (التنفس)", "Blood flow (تدفق الدم/نزيف)", "Muscle contraction (انقباض العضلات)", "Bone growth (نمو العظام)"], correct: 1, explanation: "Hemo = دم، stasis = إيقاف أو ركود." },
+    { number: 60, question: "Neuralgia means:", arabic: "Neuralgia يعني:", options: ["Nerve tumor (ورم عصبي)", "Nerve pain (ألم أعصاب)", "Nerve inflammation (التهاب أعصاب)", "Nerve enlargement (تضخم العصب)"], correct: 1, explanation: "Neur = عصب، algia = ألم." },
+    { number: 61, question: "Hypodermic means:", arabic: "Hypodermic يعني:", options: ["Above the skin (فوق الجلد)", "Below the skin (تحت الجلد)", "Within the skin (داخل الجلد)", "Outside the skin (خارج الجلد)"], correct: 1, explanation: "Hypo = تحت، derm = جلد." },
+    { number: 62, question: "The term tachycardia means:", arabic: "مصطلح tachycardia يعني:", options: ["Slow heart rate (نبض بطيء)", "Fast heart rate (نبض سريع)", "Irregular heart rate (غير منتظم)", "No heartbeat (توقف النبض)"], correct: 1, explanation: "Tachy = سريع، cardia = قلب." },
+    { number: 63, question: "Bradycardia means:", arabic: "Bradycardia يعني:", options: ["Fast heart rate (نبض سريع)", "Slow heart rate (نبض بطيء)", "No pulse (توقف النبض)", "Extra beats (نبضات زائدة)"], correct: 1, explanation: "Brady = بطيء، cardia = قلب." },
+    { number: 64, question: "A cardiologist is a specialist in the study of the:", arabic: "طبيب القلب هو متخصص في دراسة:", options: ["Liver (كبد)", "Brain (دماغ)", "Heart (قلب)", "Kidney (كلية)"], correct: 2, explanation: "Cardio = قلب، logist = أخصائي/عالم." },
+    { number: 65, question: "The term Erythrocyte refers to:", arabic: "مصطلح Erythrocyte يشير إلى:", options: ["White blood cell (كرية بيضاء)", "Red blood cell (كرية حمراء)", "Platelet (صفيحة)", "Muscle cell (خلية عضلية)"], correct: 1, explanation: "Erythro = أحمر، cyte = خلية." },
+    { number: 66, question: "The term leukocyte refers to:", arabic: "مصطلح leukocyte يشير إلى:", options: ["White blood cell (كرية بيضاء)", "Red blood cell (كرية حمراء)", "Platelet (صفيحة)", "Muscle cell (خلية عضلية)"], correct: 0, explanation: "Leuko = أبيض، cyte = خلية." },
+    { number: 67, question: "Osteoporosis is a disease of the:", arabic: "Osteoporosis هو مرض في:", options: ["Bones (عظام)", "Lungs (رئتين)", "Heart (قلب)", "Skin (جلد)"], correct: 0, explanation: "Osteo = عظام، porosis = مسامية أو تخلخل (هشاشة العظام)." },
+    { number: 68, question: "The term renal refers to the:", arabic: "مصطلح renal يشير إلى:", options: ["Stomach (معدة)", "Kidney (كلية)", "Heart (قلب)", "Brain (دماغ)"], correct: 1, explanation: "Renal هو المصطلح اللاتيني الذي يعني متعلق بالكلية." },
+    { number: 69, question: "The prefix tri- means:", arabic: "البادئة tri- تعني:", options: ["Two (اثنين)", "Three (ثلاثة)", "Four (أربعة)", "Many (كثير)"], correct: 1, explanation: "Tri- بادئة تعني الرقم ثلاثة." },
+    { number: 70, question: "The prefix quadri- means:", arabic: "البادئة quadri- تعني:", options: ["Four (أربعة)", "Two (اثنين)", "Three (ثلاثة)", "Many (كثير)"], correct: 0, explanation: "Quadri- بادئة تعني الرقم أربعة." },
+    { number: 71, question: "The suffix -emia refers to:", arabic: "اللاحقة -emia تشير إلى:", options: ["Blood condition (حالة في الدم)", "Skin condition (حالة جلدية)", "Bone condition (حالة عظمية)", "Nerve condition (حالة عصبية)"], correct: 0, explanation: "-emia تعني متعلق بحالة الدم، مثل Anemia (فقر دم)." },
+    { number: 72, question: "The suffix -uria refers to:", arabic: "اللاحقة -uria تشير إلى:", options: ["Urine (بول)", "Blood (دم)", "Digestion (هضم)", "Breathing (تنفس)"], correct: 0, explanation: "-uria تشير إلى وجود مادة في البول أو حالة بولية." },
+    { number: 73, question: "The root hepato- means:", arabic: "الجذر hepato- يعني:", options: ["Kidney (كلية)", "Liver (كبد)", "Stomach (معدة)", "Intestine (أمعاء)"], correct: 1, explanation: "Hepato- هو الجذر الطبي للكبد." },
+    { number: 74, question: "The suffix -penia means:", arabic: "اللاحقة -penia تعني:", options: ["Deficiency (نقص)", "Excess (زيادة)", "Pain (ألم)", "Hardening (تصلب)"], correct: 0, explanation: "-penia تعني نقص في العدد أو الكمية." },
+    { number: 75, question: "The suffix -stenosis means:", arabic: "اللاحقة -stenosis تعني:", options: ["Narrowing (تضيق)", "Enlargement (تضخم)", "Pain (ألم)", "Discharge (إفراز)"], correct: 0, explanation: "Stenosis تعني ضيق في الوعاء أو القناة." },
+    { number: 76, question: "The suffix -sclerosis refers to:", arabic: "اللاحقة -sclerosis تشير إلى:", options: ["Softening (ليونة)", "Hardening (تصلب)", "Tumor (ورم)", "Removal (إزالة)"], correct: 1, explanation: "Sclerosis تعني تيبس أو تصلب الأنسجة." },
+    { number: 77, question: "Which term means 'below the stomach'?", arabic: "أي مصطلح يعني 'تحت المعدة'؟", options: ["Epigastric (فوق المعدة)", "Hypogastric (تحت المعدة)", "Gastric (معدي)", "Supragastric (أعلى المعدة)"], correct: 1, explanation: "Hypo = تحت، gastr = معدة." },
+    { number: 78, question: "The term epidermis refers to the:", arabic: "مصطلح epidermis يشير إلى:", options: ["Outer skin layer (الطبقة الخارجية للجلد)", "Inner skin layer (الداخلية)", "Fat layer (الدهنية)", "Hair follicle (بصيلة الشعر)"], correct: 0, explanation: "Epi = فوق، derm = جلد؛ وهي الطبقة السطحية من الجلد." },
+    { number: 79, question: "The root neuro- refers to:", arabic: "الجذر neuro- يشير إلى:", options: ["Nerve (عصب)", "Liver (كبد)", "Kidney (كلية)", "Skin (جلد)"], correct: 0, explanation: "Neuro- هو الجذر الطبي للأعصاب." },
+    { number: 80, question: "The combining form derm/o refers to:", arabic: "الصيغة المركبة derm/o تشير إلى:", options: ["Brain (دماغ)", "Skin (جلد)", "Bone (عظم)", "Muscle (عضلة)"], correct: 1, explanation: "Derm/o تعني الجلد." },
+    { number: 81, question: "The term bronchodilator refers to a drug that:", arabic: "مصطلح bronchodilator يشير إلى دواء:", options: ["Narrows bronchi (يضيق الشعب)", "Opens bronchi (يفتح/يوسع الشعب)", "Dries secretions (يجفف الإفرازات)", "Contracts the diaphragm (يقبض الحجاب)"], correct: 1, explanation: "Broncho = شعب هوائية، dilator = موسع." },
+    { number: 82, question: "Leukopenia means:", arabic: "Leukopenia يعني:", options: ["Too many WBCs (زيادة بيضاء)", "Too few WBCs (نقص بيضاء)", "Too few RBCs (نقص حمراء)", "Too many RBCs (زيادة حمراء)"], correct: 1, explanation: "Leuko = أبيض، penia = نقص." },
+    { number: 83, question: "Gastroenteritis is inflammation of:", arabic: "Gastroenteritis هو التهاب:", options: ["Stomach only (المعدة فقط)", "Intestine only (الأمعاء فقط)", "Stomach and intestine (المعدة والأمعاء)", "Esophagus (المريء)"], correct: 2, explanation: "Gastro = معدة، enter = أمعاء، itis = التهاب." },
+    { number: 84, question: "The term arthritis means inflammation of:", arabic: "مصطلح arthritis يعني التهاب:", options: ["Bone (العظم)", "Joint (المفصل)", "Tendon (الوتر)", "Cartilage (الغضروف)"], correct: 1, explanation: "Arthr = مفصل، itis = التهاب." },
+    { number: 85, question: "Myalgia refers to:", arabic: "Myalgia يشير إلى:", options: ["Muscle weakness (ضعف عضلات)", "Muscle enlargement (تضخم عضلات)", "Muscle pain (ألم عضلات)", "Muscle spasm (تشنج عضلات)"], correct: 2, explanation: "My = عضلة، algia = ألم." },
+    { number: 86, question: "Histology is the study of:", arabic: "Histology هو دراسة:", options: ["Cells (خلايا)", "Tissues (أنسجة)", "Blood (دم)", "Heart (قلب)"], correct: 1, explanation: "Histo = أنسجة، logy = علم أو دراسة." },
+    { number: 87, question: "The prefix contra- means:", arabic: "البادئة contra- تعني:", options: ["Before (قبل)", "Against (ضد/معاكس)", "After (بعد)", "Around (حول)"], correct: 1, explanation: "Contra- تعني الضد أو المعاكس، مثل Contraindication (موانع الاستعمال)." },
+    { number: 88, question: "The suffix -phobia means:", arabic: "اللاحقة -phobia تعني:", options: ["Love (حب)", "Fear (خوف/رهاب)", "Pain (ألم)", "Weakness (ضعف)"], correct: 1, explanation: "-phobia تعني خوف مرضي أو رهاب." },
+    { number: 89, question: "Laryngitis is inflammation of the:", arabic: "Laryngitis هو التهاب:", options: ["Pharynx (البلعوم)", "Larynx (الحنجرة)", "Trachea (القصبة الهوائية)", "Bronchi (الشعب)"], correct: 1, explanation: "Laryng = حنجرة، itis = التهاب." },
+    { number: 90, question: "The prefix peri- means:", arabic: "البادئة peri- تعني:", options: ["In front (أمام)", "Behind (خلف)", "Around (حول/محيط بـ)", "Below (تحت)"], correct: 2, explanation: "Peri- تعني حول، مثل Pericardium (غشاء حول القلب)." },
+    { number: 91, question: "Splenomegaly means enlargement of the:", arabic: "Splenomegaly يعني تضخم:", options: ["Stomach (معدة)", "Liver (كبد)", "Spleen (طحال)", "Colon (قولون)"], correct: 2, explanation: "Splen = طحال، megaly = تضخم." },
+    { number: 92, question: "Analgesic is a drug used to:", arabic: "Analgesic هو دواء يستخدم لـ:", options: ["Reduce pain (تسكين الألم)", "Reduce fever (خفض الحرارة)", "Reduce swelling (تقليل التورم)", "Reduce infection (تقليل العدوى)"], correct: 0, explanation: "An- = بدون، algesia = ألم؛ أي مسكن للألم." },
+    { number: 93, question: "Dyspnea means:", arabic: "Dyspnea يعني:", options: ["No breathing (توقف)", "Rapid breathing (سريع)", "Slow breathing (بطيء)", "Difficult breathing (صعوبة تنفس)"], correct: 3, explanation: "Dys- = صعوبة، pnea = تنفس." },
+    { number: 94, question: "The term dysphagia refers to difficulty in:", arabic: "مصطلح dysphagia يشير إلى صعوبة في:", options: ["Breathing (تنفس)", "Swallowing (بلع)", "Speaking (تحدث)", "Hearing (سمع)"], correct: 1, explanation: "Dys- = صعوبة، phagia = بلع." },
+    { number: 95, question: "The term cyanosis means:", arabic: "مصطلح cyanosis يعني:", options: ["Red skin (احمرار)", "Blue skin (ازرقاق)", "Yellow skin (اصفرار)", "Black skin (اسوداد)"], correct: 1, explanation: "Cyan = أزرق، osis = حالة أو عملية." },
+    { number: 96, question: "The suffix -graphy means:", arabic: "اللاحقة -graphy تعني:", options: ["Study of (دراسة)", "Process of recording (عملية تسجيل/تصوير)", "Cutting instrument (أداة قطع)", "Tissue death (موت الأنسجة)"], correct: 1, explanation: "-graphy تعني عملية التصوير أو التسجيل مثل Radiography." },
+    { number: 97, question: "The prefix retro- means:", arabic: "البادئة retro- تعني:", options: ["Behind (خلف/وراء)", "Before (قبل)", "Below (تحت)", "Across (عبر)"], correct: 0, explanation: "Retro- تعني خلف، مثل Retrosternal (خلف عظمة القص)." },
+    { number: 98, question: "A bronchoscope is used to examine the:", arabic: "Bronchoscope يستخدم لفحص:", options: ["Pharynx (البلعوم)", "Bronchi (الشعب الهوائية)", "Stomach (المعدة)", "Colon (القولون)"], correct: 1, explanation: "Broncho = شعب، scope = منظار للفحص." },
+    { number: 99, question: "Cardiomegaly refers to:", arabic: "Cardiomegaly يشير إلى:", options: ["Heart attack (نوبة قلبية)", "Heart enlargement (تضخم القلب)", "Heart weakness (ضعف القلب)", "Heart inflammation (التهاب القلب)"], correct: 1, explanation: "Cardio = قلب، megaly = تضخم." },
+    { number: 100, question: "The root neuro- means:", arabic: "الجذر neuro- يعني:", options: ["Nerve (عصب)", "Muscle (عضلة)", "Liver (كبد)", "Kidney (كلية)"], correct: 0, explanation: "Neuro- هو الجذر الأساسي للأعصاب." }
+];
+
+let stats = { correct: 0, wrong: 0, answered: 0 };
+
+function updateStats() {
+    document.getElementById('correctCount').textContent = stats.correct;
+    document.getElementById('wrongCount').textContent = stats.wrong;
+    document.getElementById('answered').textContent = stats.answered;
+    const percentage = stats.answered > 0 ? Math.round((stats.correct / stats.answered) * 100) : 0;
+    document.getElementById('percentage').textContent = percentage + '%';
+}
+
+function createQuestionBlock(q) {
+    const block = document.createElement('div');
+    block.className = 'question-block';
+    block.id = `question-${q.number}`;
+
+    let optionsHTML = '';
+    q.options.forEach((option, index) => {
+        optionsHTML += `
+            <div class="option" data-index="${index}" onclick="selectAnswer(${q.number}, ${index}, ${q.correct})">
+                <span>${String.fromCharCode(65 + index)}. ${option}</span>
+            </div>
+        `;
+    });
+
+    block.innerHTML = `
+        <div class="question-number">السؤال ${q.number}</div>
+        <div class="question-text">${q.question}</div>
+        <div class="question-arabic">${q.arabic}</div>
+        <div class="options" id="options-${q.number}">
+            ${optionsHTML}
+        </div>
+        <div class="explanation" id="explanation-${q.number}">
+            <strong>💡 التفسير الطبي:</strong> ${q.explanation}
+        </div>
+    `;
+    return block;
+}
+
+function selectAnswer(questionNum, selectedIndex, correctIndex) {
+    const optionsContainer = document.getElementById(`options-${questionNum}`);
+    const options = optionsContainer.querySelectorAll('.option');
+    const explanation = document.getElementById(`explanation-${questionNum}`);
+
+    if (options[0].classList.contains('disabled')) return;
+
+    stats.answered++;
+    if (selectedIndex === correctIndex) {
+        stats.correct++;
+    } else {
+        stats.wrong++;
+    }
+    updateStats();
+
+    options.forEach((option, index) => {
+        option.classList.add('disabled');
+        if (index === correctIndex) {
+            option.classList.add('correct');
+        } else if (index === selectedIndex) {
+            option.classList.add('wrong');
+        }
+    });
+
+    explanation.style.display = 'block';
+}
+
+const container = document.getElementById('questionsContainer');
+questions.forEach(q => {
+    container.appendChild(createQuestionBlock(q));
+});
+
+updateStats();
+</script>
+
+</body>
+</html>
